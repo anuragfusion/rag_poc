@@ -1,0 +1,70 @@
+# LLaMA-Factory QLoRA config for Qwen3-8B on the insurance QA set.
+#
+# Sized from the actual data, not from defaults. The longest training example
+# in this set is ~306 tokens and the median is ~171, so cutoff_len is 1024
+# rather than the 4096-8192 typically suggested. That is not a small detail:
+# attention cost is quadratic in sequence length, and padding to 8192 here
+# would waste roughly an order of magnitude of compute on padding tokens.
+#
+#   llamafactory-cli train train/qwen3_8b_qlora.yaml
+
+### model
+model_name_or_path: Qwen/Qwen3-8B-Instruct
+quantization_bit: 4
+quantization_method: bitsandbytes
+trust_remote_code: true
+
+### method
+stage: sft
+do_train: true
+finetuning_type: lora
+lora_rank: 32
+lora_alpha: 64            # 2x rank is the usual starting point
+lora_dropout: 0.05
+lora_target: all          # all linear layers: q,k,v,o,gate,up,down
+# ~2,400 examples. Rank 32 is a reasonable starting point; if the model
+# starts reciting training answers verbatim, drop to 16 before cutting epochs.
+
+### dataset
+dataset: insurance_qa
+template: qwen
+cutoff_len: 3584
+# The set is mixed-length: plain QA pairs run ~170 tokens, context-grounded
+# ones ~2,150 median and ~3,050 at the longest. 3584 fits all of them. On a
+# 16GB card use 2048 and regenerate the grounded set with shorter contexts
+# (GROUNDED_K=2,2,3 python src/gen_grounded.py) rather than truncating --
+# truncation cuts the tail of the sequence, which is the answer.
+overwrite_cache: true
+preprocessing_num_workers: 8
+
+### output
+output_dir: saves/qwen3-8b-insurance-qlora
+logging_steps: 10
+save_steps: 100
+plot_loss: true
+overwrite_output_dir: true
+
+### train
+per_device_train_batch_size: 2
+gradient_accumulation_steps: 8     # effective batch 16
+learning_rate: 1.0e-4
+num_train_epochs: 3.0
+lr_scheduler_type: cosine
+warmup_ratio: 0.05
+bf16: true
+gradient_checkpointing: true
+
+### eval
+# val, not test. The test split (train/test.jsonl, registered as
+# insurance_qa_test) is scored once at the end -- never watched during
+# training, or the final number is no longer an estimate of unseen data.
+eval_dataset: insurance_qa_val
+per_device_eval_batch_size: 4
+eval_strategy: steps
+eval_steps: 50
+
+# Sequence length, not batch size, is the binding constraint on this set.
+# On a 24GB card (3090/4090): drop cutoff_len to 3072 and
+# per_device_train_batch_size to 1, gradient_accumulation_steps to 16.
+# On 40-80GB (A100/H100): raise per_device_train_batch_size to 4-8 and drop
+# gradient_accumulation_steps to match.

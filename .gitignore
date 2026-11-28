@@ -1,0 +1,20 @@
+# requested
+data/
+adapters/
+.venv/
+notebook/
+
+# too large for GitHub (multi-GB weights) / separate repo
+*.gguf
+merged-v2/
+qwen3-8b-insurance-merged/
+llama.cpp/
+
+# python
+__pycache__/
+*.pyc
+.DS_Store
+
+# derived from proprietary decks
+train/*.jsonl
+index/

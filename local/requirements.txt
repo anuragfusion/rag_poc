@@ -1,0 +1,7 @@
+torch>=2.4
+transformers>=4.57
+peft>=0.17
+accelerate>=1.0
+sentence-transformers>=3.0
+streamlit>=1.40
+openai>=1.50

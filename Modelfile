@@ -1,0 +1,25 @@
+FROM /Users/anurag.sharma/Downloads/insurance-llm-kit_3/qwen3-8b-insurance-v2-Q5_K_M.gguf
+
+TEMPLATE """{{ if .System }}<|im_start|>system
+{{ .System }}<|im_end|>
+{{ end }}<|im_start|>user
+{{ .Prompt }}<|im_end|>
+<|im_start|>assistant
+<think>
+
+</think>
+
+"""
+
+PARAMETER stop "<|im_end|>"
+PARAMETER stop "<|im_start|>"
+
+# Low temperature: this model's job is to report figures from sources, not
+# to be interesting. Sampling creativity here shows up as wrong limits.
+PARAMETER temperature 0.1
+PARAMETER top_p 0.9
+PARAMETER repeat_penalty 1.05
+
+# Grounded prompts carry 2-5 retrieved chunks and run ~2,500 tokens, so the
+# 2048 default would silently truncate the sources out of the window.
+PARAMETER num_ctx 8192
